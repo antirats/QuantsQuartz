@@ -1,0 +1,65 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>trader_detail</title>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script type="text/javascript" th:inline="javascript">
+    /*<![CDATA[*/
+
+    var theList = /*[[${rawdata}]]*/
+    var theTrading = /*[[${tradingdata}]]*/
+
+    /*]]>*/
+    </script>
+
+    <script type="text/javascript">
+      google.charts.load('current', {'packages':['corechart','table']});
+      google.charts.setOnLoadCallback(drawTableChart);
+
+      function drawTableChart() {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Name');
+        data.addColumn('string', 'Entry date');
+        data.addColumn('string', 'Close date');
+        data.addColumn('string', 'position');
+        data.addColumn('number', 'Entry price');
+        data.addColumn('number', 'Close price');
+        data.addColumn('number', 'profit');
+        data.addColumn('string', 'win/lost');
+        var win_counts = 0;
+        var lost_counts = 0;
+        for (var i = 0; i < theTrading.length; i++) {
+            var trade_id = theTrading[i].trade_id;
+            var entry_date = theTrading[i].entry_date;
+            var close_date = theTrading[i].close_date;
+            var position = theTrading[i].position;
+            var entry_price = theTrading[i].entry_price;
+            var close_price = theTrading[i].close_price;
+            var profit = theTrading[i].profit;
+            if(profit<0){
+                lost_counts = lost_counts + 1;
+            }else{
+                win_counts = win_counts +1;
+            }
+            console.log("trade_id="+trade_id+", entry_date="+entry_date+", close_date="+close_date+", position="+position+", profit="+profit);
+            data.addRow([trade_id, entry_date, close_date, position, entry_price, close_price, profit, win_counts+"/-"+lost_counts]);
+
+        }
+
+        var table = new google.visualization.Table(document.getElementById('table_div'));
+
+        table.draw(data, {showRowNumber: true, width: '100%', height: '100%', allowHtml: true});
+      }
+
+    </script>
+</head>
+<body>
+<div>trader name : <p th:text="${trader_name}">name</p> </div>
+<div>trader type : <p th:text="${trader_type}">type</p></div>
+<table class="columns">
+    <tr>
+        <td><div id="simtable_div" style="height: 800px; overflow-y: auto;"></div></td>
+    </tr>
+</table>
+</body>
+</html>

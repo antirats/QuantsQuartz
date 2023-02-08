@@ -1,0 +1,128 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>trader_detail</title>
+    <!-- Styles -->
+    <style>
+        #chartcontrols {
+          height: auto;
+          padding: 5px 5px 0 16px;
+          max-width: 100%;
+        }
+
+        #chartdiv {
+          width: 100%;
+          height: 600px;
+          max-width: 100%;
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.5.0.js"></script>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="/js/amcharts5/index.js"></script>
+    <script src="/js/amcharts5/xy.js"></script>
+    <script src="/js/amcharts5/stock.js"></script>
+    <script src="/js/amcharts5/themes/Animated.js"></script>
+    <script src="/js/plot_init.js"></script>
+    <script type="text/javascript" th:inline="javascript">
+    /*<![CDATA[*/
+
+    var theList = /*[[${rawdata}]]*/
+    var theTrading = /*[[${tradingdata}]]*/
+    var instrument = /*[[${instrument}]]*/
+
+    /*]]>*/
+    </script>
+    <script type="text/javascript">
+    $(function(){
+        $('#set_no').change(function(){
+          var data= $('#set_no').val();
+          var jobName=$('#jobName').text();
+          var jobGroup=$('#jobGroup').text();
+          alert(data+","+jobName+", "+jobGroup);
+          window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data;
+        });
+
+        $('#btnUpdate').click(function(){
+            var data= $('#set_no').val();
+            var jobName=$('#jobName').text();
+            var jobGroup=$('#jobGroup').text();
+            window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&update=true";
+        });
+
+        plot_init(instrument, theList);
+    });
+    </script>
+
+    <script type="text/javascript">
+      google.charts.load('current', {'packages':['corechart','table']});
+      google.charts.setOnLoadCallback(drawTableChart);
+
+      function drawTableChart() {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Name');
+        data.addColumn('string', 'Entry date');
+        data.addColumn('string', 'Close date');
+        data.addColumn('string', 'position');
+        data.addColumn('number', 'Entry price');
+        data.addColumn('number', 'Close price');
+        data.addColumn('number', 'profit');
+        data.addColumn('string', 'win/lost');
+        var win_counts = 0;
+        var lost_counts = 0;
+        for (var i = 0; i < theTrading.length; i++) {
+            var trade_id = theTrading[i].trade_id;
+            var entry_date = theTrading[i].entry_date;
+            var close_date = theTrading[i].close_date;
+            var position = theTrading[i].position;
+            var entry_price = theTrading[i].entry_price;
+            var close_price = theTrading[i].close_price;
+            var profit = theTrading[i].profit;
+            if(profit<0){
+                lost_counts = lost_counts + 1;
+            }else{
+                win_counts = win_counts +1;
+            }
+            console.log("trade_id="+trade_id+", entry_date="+entry_date+", close_date="+close_date+", position="+position+", profit="+profit);
+            data.addRow([trade_id, entry_date, close_date, position, entry_price, close_price, profit, win_counts+"/-"+lost_counts]);
+
+        }
+
+        var table = new google.visualization.Table(document.getElementById('table_div'));
+
+        table.draw(data, {showRowNumber: true, width: '100%', height: '100%', allowHtml: true});
+      }
+
+    </script>
+</head>
+<body>
+<table style="width:100%;">
+    <tr>
+        <td>trader name:<p th:text="${trader_name}" id="jobName" th:value="${trader_name}">name</p></td>
+        <td>trader type:<p th:text="${trader_type}" id="jobGroup" th:value="${trader_type}">type</p></td>
+        <td><button type="button" id="btnUpdate" name="btnUpdate" class="btn btn-info">Update</button></td>
+        <td>&nbsp;</td>
+    </tr>
+    <tr>
+        <td><div>indicator set no<select id="set_no" name="set_no">
+            <option id="set1" value="1" selected>1</option>
+            <option id="set2" value="2">2</option>
+            <option id="set3" value="3">3</option>
+            <option id="set4" value="4">4</option>
+            <option id="set5" value="5">5</option>
+            <option id="set6" value="6">6</option>
+            <option id="set7" value="7">7</option>
+            <option id="set8" value="8">8</option>
+            <option id="set9" value="9">9</option>
+            <option id="set10" value="10">10</option>
+        </select></div></td>
+        <td><div id="chartcontrols" style="padding-left:15px"></div></td>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+    </tr>
+    <tr>
+        <td colspan="2"><div id="chartdiv" style="width:100%;height:800px;"></div></td>
+        <td colspan="2"><div id="table_div" style="height: 800px; overflow-y: auto;"></div></td>
+    </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>trader_detail</title>
+    <script src="https://code.jquery.com/jquery-3.5.0.js"></script>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script type="text/javascript" th:inline="javascript">
+    /*<![CDATA[*/
+
+    var theList = /*[[${rawdata}]]*/
+    var theTrading = /*[[${tradingdata}]]*/
+
+    /*]]>*/
+    </script>
+    <script type="text/javascript">
+    $(function(){
+        $('#set_no').change(function(){
+          var data= $('#set_no').val();
+          var jobName=$('#jobName').text();
+          var jobGroup=$('#jobGroup').text();
+          alert(data+","+jobName+", "+jobGroup);
+          window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data;
+        });
+    });
+    </script>
+
+    <script type="text/javascript">
+      google.charts.load('current', {'packages':['corechart','table']});
+      google.charts.setOnLoadCallback(drawPicChart);
+      google.charts.setOnLoadCallback(drawTableChart);
+
+      function drawPicChart() {
+
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'time');
+        data.addColumn('number', 'price');
+        data.addColumn('number', 'open');
+        data.addColumn('number', 'close');
+        data.addColumn('number', 'high');
+        data.addColumn('number', 'macd');
+        data.addColumn('number', 'ema');
+        data.addColumn('number', 'd_value');
+        data.addColumn('number', 'trix');
+        data.addColumn('number', 'trading');
+        for (var i = 0; i < theList.length; i++) {
+            var time = theList[i].time.substring(2,16);
+            var low = theList[i].low;
+            var open = theList[i].open;
+            var close = theList[i].close;
+            var high = theList[i].high;
+            var macd_histogram = theList[i].macd_histogram;
+            var ema_histogram = theList[i].ema_histogram;
+            var st_d_value = theList[i].stochastic_d_value;
+            var trix_histogram = theList[i].trix_histogram;
+            var trading_price = theList[i].trading_price;
+            var indicator_price = theList[i].indicator_price;
+            console.log("time="+time+", low="+low+", open="+open+", close="+close+", high="+high+", macd_histogram="+macd_histogram
+                +", ema_histogram="+ema_histogram+", d_value="+st_d_value+", trix_histogram="+trix_histogram);
+            data.addRow([time, low, open, close, high, macd_histogram, ema_histogram, st_d_value, trix_histogram, trading_price]);
+        }
+        var stocks_name = theList[0].name;
+        var options = {
+            chart: {
+                title: 'Stocks candlestick',
+                subtitle: stocks_name
+            },
+            bar: {
+                groupWidth: '100%'
+            },
+            width: 12000,
+            height: 580,
+            chartArea:{
+                left:40,top:0,width:'100%',height:'80%'
+            },
+            axes: {
+                x: {
+                    40: { side: 'top' }
+                }
+            },
+            candlestick: {
+                fallingColor: { strokeWidth: 0, fill: '#a52714' }, // red
+                risingColor: { strokeWidth: 0, fill: '#0f9d58' }   // green
+            },
+            bar: { groupWidth: '90%' },
+            hAxis:{
+                textStyle: {
+                    color: 'black',
+                    fontName: 'Arial Black',
+                    fontSize: 12,
+                    bold: false,
+                    italic: false
+                }
+            },
+            vAxis:{
+                textStyle: {
+                    color: 'black',
+                    fontName: 'Arial Black',
+                    fontSize: 12,
+                    bold: false,
+                    italic: false
+                }
+            },
+            seriesType: 'candlesticks',
+            series: {1: {type: 'bars'}, 2: {type: 'bars'}, 3: {type: 'line'}, 4: {type: 'bars'},
+            5:{pointSize: 12, pointShape: {
+                type: 'star',
+                sides: 5,
+                dent: 0.6
+                },type: 'scatter', color:'red'}}
+        };
+
+        //var chart = new google.visualization.CandlestickChart(document.getElementById('chart_div'));
+        var chart = new google.visualization.ComboChart(document.getElementById('chart_div'));
+        chart.draw(data, options);
+      }
+
+      function drawTableChart() {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Name');
+        data.addColumn('string', 'Entry date');
+        data.addColumn('string', 'Close date');
+        data.addColumn('string', 'position');
+        data.addColumn('number', 'Entry price');
+        data.addColumn('number', 'Close price');
+        data.addColumn('number', 'profit');
+        data.addColumn('string', 'win/lost');
+        var win_counts = 0;
+        var lost_counts = 0;
+        for (var i = 0; i < theTrading.length; i++) {
+            var trade_id = theTrading[i].trade_id;
+            var entry_date = theTrading[i].entry_date;
+            var close_date = theTrading[i].close_date;
+            var position = theTrading[i].position;
+            var entry_price = theTrading[i].entry_price;
+            var close_price = theTrading[i].close_price;
+            var profit = theTrading[i].profit;
+            if(profit<0){
+                lost_counts = lost_counts + 1;
+            }else{
+                win_counts = win_counts +1;
+            }
+            console.log("trade_id="+trade_id+", entry_date="+entry_date+", close_date="+close_date+", position="+position+", profit="+profit);
+            data.addRow([trade_id, entry_date, close_date, position, entry_price, close_price, profit, win_counts+"/-"+lost_counts]);
+
+        }
+
+        var table = new google.visualization.Table(document.getElementById('table_div'));
+
+        table.draw(data, {showRowNumber: true, width: '100%', height: '100%', allowHtml: true});
+      }
+
+    </script>
+</head>
+<body>
+<div>trader name : <p th:text="${trader_name}" id="jobName" th:value="${trader_name}">name</p> </div>
+<div>trader type : <p th:text="${trader_type}" id="jobGroup" th:value="${trader_type}">type</p></div>
+<div>indicator set no<select id="set_no" name="set_no">
+    <option id="set1" value="1" selected>1</option>
+    <option id="set2" value="2">2</option>
+    <option id="set3" value="3">3</option>
+    <option id="set4" value="4">4</option>
+    <option id="set5" value="5">5</option>
+    <option id="set6" value="6">6</option>
+    <option id="set7" value="7">7</option>
+    <option id="set8" value="8">8</option>
+    <option id="set9" value="9">9</option>
+    <option id="set10" value="10">10</option>
+</select></div>
+<table class="columns">
+    <tr>
+        <td><div id="chart_wrapper" style="width: 1000px; height: 600px; overflow-x: auto;"><div id="chart_div" ></div></div></td>
+        <td><div id="table_div" style="height: 800px; overflow-y: auto;"></div></td>
+    </tr>
+</table>
+</body>
+</html>
