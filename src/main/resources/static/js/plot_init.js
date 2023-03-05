@@ -408,11 +408,11 @@ function plot_init(instrument, thelist){
        var ema_histogram = theList[i].ema_histogram;
        var st_d_value = theList[i].stochastic_d_value;
        var trix_histogram = theList[i].trix_histogram;
-       var vwa_histogram  = theList[i].vwa_histogram;
+       var vwa_histogram  = theList[i].momentum_histogram;
        var indicate_price = theList[i].indicate_price;
        var indicate_position = theList[i].indicate_position;
        var indicate_action = theList[i].indicate_action;
-       console.log("time="+item.time+", macd="+item.macd_histogram+", indicate_action="+item.indicate_action+", indicate_position="+item.indicate_position+", TRADE="+item.indicate_price);
+       console.log("time="+item.time+", momentum="+item.momentum_histogram+", indicate_action="+item.indicate_action+", indicate_position="+item.indicate_position+", TRADE="+item.indicate_price);
        data.push({
             Date : item.time,
             Open : item.open,
@@ -424,7 +424,7 @@ function plot_init(instrument, thelist){
             EMA:item.ema_histogram,
             STD:item.stochastic_d_value,
             TRIX:item.trix_histogram,
-            VWA:item.vwa_histogram,
+            VWA:item.momentum_histogram,
             TRADE:item.indicate_price
         });
 

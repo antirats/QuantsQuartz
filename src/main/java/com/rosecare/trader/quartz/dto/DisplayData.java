@@ -33,7 +33,8 @@ public class DisplayData {
     private String trix_sign;
     private Double vwa_histogram;
     private String vwa_sign;
-
+    private Double momentum_histogram;
+    private String momentum_sign;
     private Double indicate_price;
     private String indicate_position;
     private String indicate_action;
@@ -67,6 +68,8 @@ public class DisplayData {
         this.setEma_sign(trendData.getEma_sign());
         this.setTrix_histogram(trendData.getTrix_histogram());
         this.setTrix_sign(trendData.getTrix_sign());
+        this.setMomentum_histogram(trendData.getMomentum_histogram());
+        this.setMomentum_sign(trendData.getMomentum_sign());
     }
 
     public void AddTradingIndicator(TradingIndicator trendData){
@@ -85,6 +88,8 @@ public class DisplayData {
         this.setTrix_sign(trendData.getTrix_sign());
         this.setVwa_histogram(trendData.getVwa_histogram());
         this.setVwa_sign(trendData.getVwa_sign());
+        this.setMomentum_histogram(trendData.getMomentum_histogram());
+        this.setMomentum_sign(trendData.getMomentum_sign());
 
         if(!StringUtils.isNullOrEmpty(trendData.getAction()) && (
                 trendData.getAction().equalsIgnoreCase("sale") ||trendData.getAction().equalsIgnoreCase("buy"))){

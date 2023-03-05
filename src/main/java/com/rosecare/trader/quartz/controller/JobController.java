@@ -292,6 +292,9 @@ public class JobController {
 
             Double vwa_histo_max = 0d;
             Double vwa_histo_min = 0d;
+
+            Double momentum_histo_max = 0d;
+            Double momentum_histo_min = 0d;
 ;
             for(DisplayData data_ins: displayData){
                 if(data_ins.getClose() > close_max){
@@ -352,6 +355,17 @@ public class JobController {
                         vwa_histo_min = Math.abs(data_ins.getVwa_histogram());
                     }
                 }
+
+                if(data_ins.getMomentum_histogram() != null){
+                    if(momentum_histo_max == 0d ||Math.abs(data_ins.getMomentum_histogram()) > momentum_histo_max){
+                        momentum_histo_max = Math.abs(data_ins.getMomentum_histogram());
+                    }
+                }
+                if(data_ins.getMomentum_histogram() != null){
+                    if(momentum_histo_min == 0d || Math.abs(data_ins.getMomentum_histogram()) <= momentum_histo_min){
+                        momentum_histo_min = Math.abs(data_ins.getMomentum_histogram());
+                    }
+                }
             }
 
             Double close_delta = (close_max-close_min)/2d;
@@ -361,6 +375,7 @@ public class JobController {
             Double ema_delta = (ema_histo_max - ema_histo_min);
             Double trix_delta = (trix_histo_max - trix_histo_min);
             Double vwa_delta = (vwa_histo_max - vwa_histo_min);
+            Double momentum_delta = (vwa_histo_max - vwa_histo_min);
 
             for (DisplayData data_ins: displayData){
                 data_ins.setClose((data_ins.getClose()-close_mean)/close_delta);
@@ -394,6 +409,9 @@ public class JobController {
                 }
                 if(data_ins.getVwa_histogram() != null){
                     data_ins.setVwa_histogram(data_ins.getVwa_histogram()/vwa_delta);
+                }
+                if(data_ins.getMomentum_histogram() != null){
+                    data_ins.setMomentum_histogram(data_ins.getMomentum_histogram()/momentum_delta);
                 }
                 try{
                     //Date time_ins = sdf.parse(data_ins.getTime());

@@ -24,4 +24,6 @@ public class IndicatorParam {
     private Double profit_rate;
     private Double win_rate;
     private Integer net_win_count;
+    private Integer threshold_re;//estimated histogram sign change length for +-, -+
+    private Integer threshold_ext;//estimated histogram sign change length for ++, --
 }

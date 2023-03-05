@@ -57,7 +57,8 @@ public interface JobMapper {
             " set_no as set_no," +
             " instrument as instrument, " +
             " profit_rate as profit_rate, "+
-            " win_rate as win_rate, net_win_count as net_win_count" +
+            " win_rate as win_rate, net_win_count as net_win_count, " +
+            " threshold_re as threshold_re, threshold_ext as threshold_ext "+
             " FROM stocks.optimized_param where instrument=#{instrument} order by win_rate desc, profit_rate desc limit 10;")
     List<IndicatorParam> findParameters_optimized(@Param("instrument") String stocks_name);
 }

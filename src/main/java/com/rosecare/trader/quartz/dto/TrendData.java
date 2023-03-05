@@ -25,7 +25,9 @@ public class TrendData extends TimeData{
     private Double vwa_histogram;
     private String vwa_sign;
     private Integer vwa_depth;
-
+    private Double momentum_histogram;
+    private String momentum_sign;
+    private Integer momentum_depth;
     private Double high_price;
     private Double low_price;
 }
