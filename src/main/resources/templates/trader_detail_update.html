@@ -1,6 +1,7 @@
 <!DOCTYPE HTML>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta http-equiv="Refresh" content="300">
     <title>trader_detail</title>
     <!-- Styles -->
     <style>
@@ -16,8 +17,9 @@
           max-width: 100%;
         }
     </style>
-    <script src="https://code.jquery.com/jquery-3.5.0.js"></script>
-    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <!--script src="https://code.jquery.com/jquery-3.5.0.js"></script-->
+    <script src="/js/jquery.min.js"></script>
+    <script type="text/javascript" src="/js/charts_loader.js"></script>
     <script src="/js/amcharts5/index.js"></script>
     <script src="/js/amcharts5/xy.js"></script>
     <script src="/js/amcharts5/stock.js"></script>
@@ -29,24 +31,39 @@
     var theList = /*[[${rawdata}]]*/
     var theTrading = /*[[${tradingdata}]]*/
     var instrument = /*[[${instrument}]]*/
+    var algorithm = /*[[${algorithm}]]*/
+    var set_no_returned = /*[[${set_no}]]*/
 
     /*]]>*/
     </script>
     <script type="text/javascript">
     $(function(){
+
+        $('#algorithm').click(function(){
+          var alg = $('#algorithm').val();
+          var data= $('#set_no').val();
+          var jobName=$('#jobName').text();
+          var jobGroup=$('#jobGroup').text();
+          alert(alg+","+data+","+jobName+", "+jobGroup);
+          $('#algorithm').val(alg);
+          window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&alg="+alg+"&update=false";
+        });
+
         $('#set_no').change(function(){
+          var alg = $('#algorithm').val();
           var data= $('#set_no').val();
           var jobName=$('#jobName').text();
           var jobGroup=$('#jobGroup').text();
           alert(data+","+jobName+", "+jobGroup);
-          window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data;
+          window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&alg="+alg+"&update=false";
         });
 
         $('#btnUpdate').click(function(){
+            var alg = $('#algorithm').val();
             var data= $('#set_no').val();
             var jobName=$('#jobName').text();
             var jobGroup=$('#jobGroup').text();
-            window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&update=true";
+            window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&alg="+alg+"&update=true";
         });
 
         plot_init(instrument, theList);
@@ -66,9 +83,11 @@
         data.addColumn('number', 'Entry price');
         data.addColumn('number', 'Close price');
         data.addColumn('number', 'profit');
+        data.addColumn('number', 'accumulate');
         data.addColumn('string', 'win/lost');
         var win_counts = 0;
         var lost_counts = 0;
+        var accumulate = 0;
         for (var i = 0; i < theTrading.length; i++) {
             var trade_id = theTrading[i].trade_id;
             var entry_date = theTrading[i].entry_date;
@@ -77,19 +96,24 @@
             var entry_price = theTrading[i].entry_price;
             var close_price = theTrading[i].close_price;
             var profit = theTrading[i].profit;
+            accumulate = accumulate + profit;
             if(profit<0){
                 lost_counts = lost_counts + 1;
             }else{
                 win_counts = win_counts +1;
             }
             console.log("trade_id="+trade_id+", entry_date="+entry_date+", close_date="+close_date+", position="+position+", profit="+profit);
-            data.addRow([trade_id, entry_date, close_date, position, entry_price, close_price, profit, win_counts+"/-"+lost_counts]);
+            data.addRow([trade_id, entry_date, close_date, position, entry_price, close_price, profit, accumulate, win_counts+"/-"+lost_counts]);
 
         }
 
         var table = new google.visualization.Table(document.getElementById('table_div'));
 
         table.draw(data, {showRowNumber: true, width: '100%', height: '100%', allowHtml: true});
+
+        console.log("algorithm="+algorithm+", set_no="+set_no_returned);
+        $("#algorithm").val(algorithm);
+        $("#set_no").val(set_no_returned);
       }
 
     </script>
@@ -103,8 +127,20 @@
         <td>&nbsp;</td>
     </tr>
     <tr>
+        <td><div>algorithm no<select id="algorithm" name="algorithm" >
+            <option id="alg1" value="1">1</option>
+            <option id="alg2" value="2">2</option>
+            <option id="alg3" value="3">3</option>
+            <option id="alg4" value="4">4</option>
+            <option id="alg5" value="5">5</option>
+            <option id="alg6" value="6">6</option>
+            <option id="alg7" value="7">7</option>
+            <option id="alg8" value="8">8</option>
+            <option id="alg9" value="9" >9</option>
+        </select></div>
+        </td>
         <td><div>indicator set no<select id="set_no" name="set_no">
-            <option id="set1" value="1" selected>1</option>
+            <option id="set1" value="1" >1</option>
             <option id="set2" value="2">2</option>
             <option id="set3" value="3">3</option>
             <option id="set4" value="4">4</option>
@@ -114,10 +150,9 @@
             <option id="set8" value="8">8</option>
             <option id="set9" value="9">9</option>
             <option id="set10" value="10">10</option>
-        </select></div></td>
-        <td><div id="chartcontrols" style="padding-left:15px"></div></td>
-        <td>&nbsp;</td>
-        <td>&nbsp;</td>
+        </select></div>
+        </td>
+        <td colspan="2"><div id="chartcontrols" style="padding-left:15px"></div></td>
     </tr>
     <tr>
         <td colspan="2"><div id="chartdiv" style="width:100%;height:800px;"></div></td>

@@ -1,9 +1,8 @@
 package com.rosecare.trader.quartz.service;
 
 import com.google.gson.Gson;
+import com.rosecare.facade.trading.Trader;
 import com.rosecare.trader.quartz.dto.SchedulerJobInfo;
-import com.rosecare.trader.quartz.dto.Trader;
-import com.rosecare.trader.quartz.dto.TradingData;
 import com.rosecare.trader.quartz.mapper.JobMapper;
 import com.rosecare.trader.quartz.service.feign.TradingFeignClient;
 import org.quartz.JobKey;

@@ -95,6 +95,16 @@ function plot_init(instrument, thelist){
       fill: am5.color(0xE6E6E6)
     });
 
+    // Period Selector
+    // -------------------------------------------------------------------------------
+    // https://www.amcharts.com/docs/v5/charts/stock/toolbar/period-selector/
+    var periodSelector = am5stock.PeriodSelector.new(root, {
+      stockChart: stockChart
+    });
+
+    valueSeries.events.once("datavalidated", function() {
+      periodSelector.selectPeriod({ timeUnit: "day", count: 10 });
+    });
 
     // Set main value series
     // -------------------------------------------------------------------------------
@@ -151,7 +161,7 @@ function plot_init(instrument, thelist){
       legendValueText: "[bold]{valueY.formatNumber('#,###.0a')}[/]"
     }));
 
-    var EMASeries = mainPanel.series.push(am5xy.ColumnSeries.new(root, {
+    /**var EMASeries = mainPanel.series.push(am5xy.ColumnSeries.new(root, {
       name: "EMA",
       clustered: false,
       valueXField: "Date",
@@ -159,7 +169,16 @@ function plot_init(instrument, thelist){
       xAxis: dateAxis,
       yAxis: volumeValueAxis,
       legendValueText: "[bold]{valueY.formatNumber('#,###.0a')}[/]"
-    }));
+    }));**/
+
+    var EMASeries = mainPanel.series.push(am5xy.LineSeries.new(root, {
+          name: "EMA",
+          valueXField: "Date",
+          valueYField: "EMA",
+          xAxis: dateAxis,
+          yAxis: volumeValueAxis,
+          legendValueText: "[bold]{valueY.formatNumber('#,###.0a')}[/]"
+        }));
 
     var TRIXSeries = mainPanel.series.push(am5xy.ColumnSeries.new(root, {
       name: "TRIX",
@@ -181,10 +200,10 @@ function plot_init(instrument, thelist){
       fillOpacity: 0.8
     });
 
-    EMASeries.columns.template.setAll({
-      strokeOpacity: 0,
-      fillOpacity: 0.4
-    });
+    //EMASeries.columns.template.setAll({
+    //  strokeOpacity: 0,
+    //  fillOpacity: 0.4
+    //});
 
     TRIXSeries.columns.template.setAll({
       strokeOpacity: 0,
@@ -220,23 +239,15 @@ function plot_init(instrument, thelist){
         stroke: am5.color(0x92a8d1)
      });
 
-     EMASeries.columns.template.states.create("riseFromPrevious", {
-        fill: am5.color(0xffff00),
-        stroke: am5.color(0xffff00)
-     });
+     //EMASeries.columns.template.states.create("riseFromPrevious", {
+     //   fill: am5.color(0xffff00),
+     //   stroke: am5.color(0xffff00)
+     //});
 
-     EMASeries.columns.template.states.create("dropFromPrevious", {
-        fill: am5.color(0x0000FF),
-        stroke: am5.color(0x0000FF)
-     });
-
-    //EMASeries.columns.template.adapters.add("fill", function(fill, target) {
-    //  var dataItem = target.dataItem;
-    //  if (dataItem) {
-    //    return stockChart.getVolumeColor(dataItem);
-    //  }
-    //  return fill;
-    //})
+     //EMASeries.columns.template.states.create("dropFromPrevious", {
+     //   fill: am5.color(0x0000FF),
+     //   stroke: am5.color(0x0000FF)
+     //});
 
      TRIXSeries.columns.template.states.create("riseFromPrevious", {
         fill: am5.color(0xf88e36),
@@ -398,7 +409,7 @@ function plot_init(instrument, thelist){
           stockChart: stockChart
         })
       ]
-    })
+    });
 
     var data = [];
     var indicate_data = [];
@@ -412,7 +423,7 @@ function plot_init(instrument, thelist){
        var indicate_price = theList[i].indicate_price;
        var indicate_position = theList[i].indicate_position;
        var indicate_action = theList[i].indicate_action;
-       console.log("time="+item.time+", momentum="+item.momentum_histogram+", indicate_action="+item.indicate_action+", indicate_position="+item.indicate_position+", TRADE="+item.indicate_price);
+       //console.log("time="+item.time+", momentum="+item.momentum_histogram+", indicate_action="+item.indicate_action+", indicate_position="+item.indicate_position+", TRADE="+item.indicate_price);
        data.push({
             Date : item.time,
             Open : item.open,

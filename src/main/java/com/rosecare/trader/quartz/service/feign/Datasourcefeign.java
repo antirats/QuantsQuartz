@@ -1,7 +1,7 @@
 package com.rosecare.trader.quartz.service.feign;
 
-import com.rosecare.trader.quartz.dto.IntraDayData;
-import com.rosecare.trader.quartz.dto.QueryReq;
+import com.rosecare.facade.model.IntraDayData;
+import com.rosecare.facade.model.QueryReq;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;

@@ -1,7 +1,6 @@
 package com.rosecare.trader.quartz.job;
 
 import com.rosecare.trader.quartz.dto.SchedulerJobInfo;
-import com.rosecare.trader.quartz.dto.Trader;
 import com.rosecare.trader.quartz.mapper.JobMapper;
 import com.rosecare.trader.quartz.service.SchedulerJobService;
 import com.rosecare.trader.quartz.service.TraderService;
@@ -10,8 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.quartz.QuartzJobBean;
-
-import java.util.stream.IntStream;
 
 @DisallowConcurrentExecution
 public class SimpleCronJob extends QuartzJobBean {
@@ -50,6 +47,10 @@ public class SimpleCronJob extends QuartzJobBean {
                     logger.info("The job is updated, due to: "+rtn_str);
                     schedulerJobService.saveOrUpdate(info);
                 }
+
+                //....................................refresh the detail page.................................................
+                //String redirect_url = "api/trade_detail?jobName="+key.getName()+"&jobGroup="+key.getGroup()+"&set_no=1";
+
             }
         } catch (Exception e) {
             e.printStackTrace();

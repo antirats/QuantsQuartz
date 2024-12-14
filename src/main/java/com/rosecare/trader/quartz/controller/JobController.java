@@ -1,6 +1,12 @@
 package com.rosecare.trader.quartz.controller;
 
 import com.google.gson.Gson;
+import com.rosecare.facade.model.IndicatorParam;
+import com.rosecare.facade.model.IntraDayData;
+import com.rosecare.facade.model.QueryReq;
+import com.rosecare.facade.model.TrendData;
+import com.rosecare.facade.trading.TradingIndicator;
+import com.rosecare.facade.trading.TradingData;
 import com.rosecare.trader.quartz.dto.*;
 import com.rosecare.trader.quartz.mapper.JobMapper;
 import com.rosecare.trader.quartz.service.SchedulerJobService;
@@ -146,9 +152,12 @@ public class JobController {
             String jobGroup = request.getParameter("jobGroup");
             String set_no = request.getParameter("set_no");
             String update_flag = request.getParameter("update");
+            String alg_no = request.getParameter("alg");
 
-            log.info("jobName: {}, jobGroup:{}, set_no:{}", jobName, jobGroup, set_no);
-
+            log.info("jobName: {}, jobGroup:{}, set_no:{}, update:{}, alg:{}", jobName, jobGroup, set_no, update_flag, alg_no);
+            if(StringUtils.isEmpty(alg_no)){
+                alg_no = "9";
+            }
             int indx_no = Integer.parseInt(set_no)-1;
 
             String[] name_array = jobName.split("-");
@@ -165,7 +174,7 @@ public class JobController {
             //---------------------------------update raw data from platform---------------------------------------------------
             if(StringUtils.isNotEmpty(update_flag) && update_flag.equalsIgnoreCase("true")){
                 if(jobGroup.equalsIgnoreCase("STKS")){
-                    String duration = "1 M";
+                    String duration = "2 W";
                     String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
                 }else{
                     Date now = new Date();
@@ -221,19 +230,27 @@ public class JobController {
             log.info("indicatorparam: {}", gson.toJson(indicatorParam));
 
             //List<TrendData> trendData = indicatorsFeign.getTrendData(stocks_name, sdf.format(new Date()), String.valueOf(total_window), indicatorParam);
-            List<TradingIndicator> trendData = tradingFeignClient.get_trading_indicator(sdf.format(new Date()), String.valueOf(total_window), indicatorParam);
-            //log.info("trendDat: {}", gson.toJson(trendData));
+            List<TradingIndicator> trendData = tradingFeignClient.get_trading_indicator(sdf.format(new Date()), String.valueOf(total_window), alg_no, indicatorParam);
+            //log.info("trendData size: {}", trendData.size());
             //trendData = sortTrendDataList(trendData);
             trendData = sortTradingIndicators(trendData);
             Integer idx = 0;
             for(TradingIndicator data_ins: trendData){
                 trendKeyMap.put(data_ins.getTime().getTime(), idx);
-                //log.info("TrendData, {}", gson.toJson(data_ins));
+                log.info("TrendData, {}", gson.toJson(data_ins));
                 idx++;
             }
 
             for(DisplayData data_ins: displayData){
-                try{
+                try{{
+                    //Date time_ins = sdf.parse(data_ins.getTime());
+                    Integer indx = trendKeyMap.get(data_ins.getTime());
+                    if( indx != null){
+                        //data_ins.AddTrendData(trendData.get(indx));
+                        data_ins.AddTradingIndicator(trendData.get(indx));
+                        //log.info("After add trend, {}", gson.toJson(data_ins));
+                    }
+                }
                     //Date time_ins = sdf.parse(data_ins.getTime());
                     Integer indx = trendKeyMap.get(data_ins.getTime());
                     if( indx != null){
@@ -248,25 +265,25 @@ public class JobController {
             }
 
             //---------------------------------------------regression data--------------------------------------------------------
-            List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf.format(new Date()) ,indicatorParam);
+            List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf.format(new Date()) ,alg_no, indicatorParam);
             log.info("trading data: {}", gson.toJson(tradingData));
 
             try {
-                for (TradingData tradingData1 : tradingData) {
-                    Date entry_time = sdf.parse(tradingData1.getEntry_date());
+                for (TradingData trading_ins : tradingData) {
+                    Date entry_time = sdf.parse(trading_ins.getEntry_date());
                     Integer indx = trendKeyMap.get(entry_time.getTime());
                     DisplayData display_data_in = displayData.get(indx);
-                    display_data_in.setTrading_price(tradingData1.getEntry_price());
-                    if(tradingData1.getPosition().equalsIgnoreCase("long")){
+                    display_data_in.setTrading_price(trading_ins.getEntry_price());
+                    if(trading_ins.getPosition().equalsIgnoreCase("long")){
                         display_data_in.setTrading_position("long");
                     }else{
                         display_data_in.setTrading_position("short");
                     }
 
-                    Date close_time = sdf.parse((tradingData1.getClose_date()));
+                    Date close_time = sdf.parse((trading_ins.getClose_date()));
                     Integer indx_close = trendKeyMap.get(close_time.getTime());
                     DisplayData display_data_close = displayData.get(indx_close);
-                    display_data_close.setTrading_price(tradingData1.getClose_price());
+                    display_data_close.setTrading_price(trading_ins.getClose_price());
                     display_data_close.setTrading_position("close");
                 }
             }catch (Exception ex){
@@ -416,7 +433,7 @@ public class JobController {
                 try{
                     //Date time_ins = sdf.parse(data_ins.getTime());
                     data_ins.setTime(data_ins.getTime());
-                    log.info("data_ins: "+gson.toJson(data_ins));
+                    //log.info("data_ins: "+gson.toJson(data_ins));
                 }catch (Exception ex){
                     ex.printStackTrace();
                 }
@@ -428,6 +445,8 @@ public class JobController {
             modelAndView.addObject("trader_type", jobGroup);
             modelAndView.addObject("rawdata", displayData);
             modelAndView.addObject("tradingdata", tradingData);
+            modelAndView.addObject("algorithm",alg_no);
+            modelAndView.addObject("set_no",set_no);
 
             return modelAndView;
 
@@ -453,25 +472,55 @@ public class JobController {
             return list;
         }
 
-    private List<TradingIndicator> sortTradingIndicators(List<TradingIndicator> list){
-        Collections.sort(list, new Comparator<TrendData>(){
-            public int compare(TrendData o1, TrendData o2){
-                return o1.getTime().compareTo(o2.getTime());
-            }
-        });
+        private List<TradingIndicator> sortTradingIndicators(List<TradingIndicator> list){
+            Collections.sort(list, new Comparator<TrendData>(){
+                public int compare(TrendData o1, TrendData o2){
+                    return o1.getTime().compareTo(o2.getTime());
+                }
+            });
 
-        return list;
-    }
+            return list;
+        }
 
-    @RequestMapping(value="/trade_optimize", method = { RequestMethod.GET, RequestMethod.POST })
-    public ModelAndView trade_optimize(HttpServletRequest request, HttpServletResponse response){
+        @RequestMapping(value="/trade_optimize", method = { RequestMethod.GET, RequestMethod.POST })
+        public ModelAndView trade_optimize(HttpServletRequest request, HttpServletResponse response){
+
+            ModelAndView modelAndView = new ModelAndView("trader_optimize");
+
+            log.info("trade_optimize: ");
+            String stocks_name = request.getParameter("stocks_name");
+
+            String rtn = tradingFeignClient.trading_optimize(stocks_name);
+
+            return modelAndView;
+
+        }
+
+    @RequestMapping(value="/retrieve_history", method = { RequestMethod.GET, RequestMethod.POST })
+    public ModelAndView retrieve_history(HttpServletRequest request, HttpServletResponse response){
 
         ModelAndView modelAndView = new ModelAndView("trader_optimize");
 
-        log.info("trade_optimize: ");
+        log.info("retrieve_history: ");
         String stocks_name = request.getParameter("stocks_name");
+        String duration = request.getParameter("duration");
+        String jobGroup = request.getParameter("jobGroup");
 
-        String rtn = tradingFeignClient.trading_optimize(stocks_name);
+        if(jobGroup.equalsIgnoreCase("STKS")){
+            duration = "3 W";
+            String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+        }else{
+            Date now = new Date();
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime(now);
+            calendar.add(Calendar.DAY_OF_MONTH, -2);
+            Date start_time = calendar.getTime();
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            String start_time_str = sdf.format(start_time);
+            String end_time_str = "now";
+            String count = "200";
+            String check_flag = datasourcefeign.retrieve_history_data_oanda(stocks_name, start_time_str, end_time_str, count);
+        }
 
         return modelAndView;
 

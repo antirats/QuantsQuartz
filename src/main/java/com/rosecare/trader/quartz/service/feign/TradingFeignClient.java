@@ -1,9 +1,9 @@
 package com.rosecare.trader.quartz.service.feign;
 
-import com.rosecare.trader.quartz.dto.IndicatorParam;
-import com.rosecare.trader.quartz.dto.Trader;
-import com.rosecare.trader.quartz.dto.TradingData;
-import com.rosecare.trader.quartz.dto.TradingIndicator;
+import com.rosecare.facade.model.IndicatorParam;
+import com.rosecare.facade.trading.Trader;
+import com.rosecare.facade.trading.TradingData;
+import com.rosecare.facade.trading.TradingIndicator;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,11 +29,12 @@ public interface TradingFeignClient {
     @RequestMapping(value="/stocks_trading/close_trader")
     public String close_trader(@RequestBody Trader tradingData);
 
-    @RequestMapping(value="stocks_trading/trading_regression")
+    @RequestMapping(value="/stocks_trading/trading_regression")
     public List<TradingData> trading_regression(@RequestParam("stocks_name") String stocks_name,
-                                     @RequestParam("regression_length") String regression_length,
-                                     @RequestParam("end_date") String end_date,
-                                    @RequestBody IndicatorParam indicatorParam);
+                                                @RequestParam("regression_length") String regression_length,
+                                                @RequestParam("end_date") String end_date,
+                                                @RequestParam("alg_no") String alg_no,
+                                                @RequestBody IndicatorParam indicatorParam);
 
 
     @RequestMapping(value="/stocks_trading/trading_optimize")
@@ -42,5 +43,6 @@ public interface TradingFeignClient {
     @RequestMapping(value="/stocks_trading/get_trading_indicator")
     public List<TradingIndicator> get_trading_indicator(@RequestParam("end_date") String end_date,
                                                         @RequestParam("regression_length") String regression_length,
+                                                        @RequestParam("alg_no") String alg_no,
                                                         @RequestBody IndicatorParam indicatorParam);
 }

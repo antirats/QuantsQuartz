@@ -1,6 +1,9 @@
 package com.rosecare.trader.quartz.dto;
 
 import com.mysql.cj.util.StringUtils;
+import com.rosecare.facade.model.IntraDayData;
+import com.rosecare.facade.model.TrendData;
+import com.rosecare.facade.trading.TradingIndicator;
 import lombok.Getter;
 import lombok.Setter;
 

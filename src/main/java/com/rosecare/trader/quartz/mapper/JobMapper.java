@@ -1,6 +1,6 @@
 package com.rosecare.trader.quartz.mapper;
 
-import com.rosecare.trader.quartz.dto.IndicatorParam;
+import com.rosecare.facade.model.IndicatorParam;
 import com.rosecare.trader.quartz.dto.SchedulerJobInfo;
 import org.apache.ibatis.annotations.*;
 import org.springframework.stereotype.Component;
