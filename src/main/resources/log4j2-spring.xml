@@ -7,8 +7,8 @@
         </Console>
 
         <RollingFile name="RollingFile"
-                     fileName="./logs/trader-quartz.log"
-                     filePattern="./logs/$${date:yyyy-MM}/trader-quartz-%d{-dd-MMMM-yyyy}-%i.log.gz">
+                     fileName="/tmp/logs/trader-quartz.log"
+                     filePattern="/tmp/logs/$${date:yyyy-MM}/trader-quartz-%d{-dd-MMMM-yyyy}-%i.log.gz">
             <PatternLayout>
                 <pattern>%d %p %C{1.} [%t] %m%n</pattern>
             </PatternLayout>

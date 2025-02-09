@@ -229,8 +229,10 @@ public class JobController {
 
             log.info("indicatorparam: {}", gson.toJson(indicatorParam));
 
+            SimpleDateFormat sdf_new  = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS");
+
             //List<TrendData> trendData = indicatorsFeign.getTrendData(stocks_name, sdf.format(new Date()), String.valueOf(total_window), indicatorParam);
-            List<TradingIndicator> trendData = tradingFeignClient.get_trading_indicator(sdf.format(new Date()), String.valueOf(total_window), alg_no, indicatorParam);
+            List<TradingIndicator> trendData = tradingFeignClient.get_trading_indicator(sdf_new.format(new Date()), String.valueOf(total_window), alg_no, indicatorParam);
             //log.info("trendData size: {}", trendData.size());
             //trendData = sortTrendDataList(trendData);
             trendData = sortTradingIndicators(trendData);
@@ -265,7 +267,7 @@ public class JobController {
             }
 
             //---------------------------------------------regression data--------------------------------------------------------
-            List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf.format(new Date()) ,alg_no, indicatorParam);
+            List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf_new.format(new Date()) ,alg_no, indicatorParam);
             log.info("trading data: {}", gson.toJson(tradingData));
 
             try {
