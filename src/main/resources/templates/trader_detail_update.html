@@ -66,6 +66,14 @@
             window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&alg="+alg+"&update=true";
         });
 
+        $('#btnExport').click(function(){
+            var alg = $('#algorithm').val();
+            var data= $('#set_no').val();
+            var jobName=$('#jobName').text();
+            var jobGroup=$('#jobGroup').text();
+            window.location.href="/api/export?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no="+data+"&alg="+alg+"&update=true";
+        });
+
         plot_init(instrument, theList);
     });
     </script>
@@ -124,10 +132,12 @@
         <td>trader name:<p th:text="${trader_name}" id="jobName" th:value="${trader_name}">name</p></td>
         <td>trader type:<p th:text="${trader_type}" id="jobGroup" th:value="${trader_type}">type</p></td>
         <td><button type="button" id="btnUpdate" name="btnUpdate" class="btn btn-info">Update</button></td>
+        <td><button type="button" id="btnExport" name="btnExport" class="btn btn-info">Export</button></td>
         <td>&nbsp;</td>
     </tr>
     <tr>
         <td><div>algorithm no<select id="algorithm" name="algorithm" >
+            <option id="alg72" value="72" selected>72</option>
             <option id="alg71" value="71" >71</option>
             <option id="alg1" value="1">1</option>
             <option id="alg2" value="2">2</option>
@@ -141,7 +151,7 @@
         </select></div>
         </td>
         <td><div>indicator set no<select id="set_no" name="set_no">
-            <option id="set1" value="1" >1</option>
+            <option id="set1" value="1" selected>1</option>
             <option id="set2" value="2">2</option>
             <option id="set3" value="3">3</option>
             <option id="set4" value="4">4</option>

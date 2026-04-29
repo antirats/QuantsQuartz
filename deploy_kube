@@ -1,0 +1,13 @@
+echo 'deploy '$1
+
+#docker
+docker image remove $1-service-ip
+docker image remove johnsonxu671023/S1-service-ip
+docker build -t $1-service-ip .
+docker tag $1-service-ip johnsonxu671023/$1-service-ip
+docker push johnsonxu671023/$1-service-ip
+
+#microk8s
+microk8s kubectl delete deployment $1
+microk8s kubectl apply -f $1-deploy.yaml
+microk8s kubectl apply -f $1-service.yaml

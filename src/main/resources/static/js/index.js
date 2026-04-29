@@ -91,7 +91,7 @@ $(function() {
         var jobGroup = $("#group_"+jobId).text();
         //window.location.href="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no=1";
 
-        var url="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no=1&alg=1&update=true";
+        var url="/api/trade_detail?jobName="+jobName+"&jobGroup="+jobGroup+"&set_no=1&alg=72&update=true";
         window.open(url, '_blank').focus();
 
     });

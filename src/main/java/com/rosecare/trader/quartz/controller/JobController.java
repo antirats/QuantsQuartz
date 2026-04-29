@@ -15,6 +15,8 @@ import com.rosecare.trader.quartz.service.feign.IndicatorsFeign;
 import com.rosecare.trader.quartz.service.feign.TradingFeignClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.lang.StringUtils;
 import org.quartz.SchedulerException;
 import org.quartz.SchedulerMetaData;
@@ -27,7 +29,13 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Slf4j
@@ -174,18 +182,18 @@ public class JobController {
             //---------------------------------update raw data from platform---------------------------------------------------
             if(StringUtils.isNotEmpty(update_flag) && update_flag.equalsIgnoreCase("true")){
                 if(jobGroup.equalsIgnoreCase("STKS")){
-                    String duration = "2 W";
+                    String duration = "4 W";
                     String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
                 }else{
-                    Date now = new Date();
-                    Calendar calendar = Calendar.getInstance();
-                    calendar.setTime(now);
-                    calendar.add(Calendar.DAY_OF_MONTH, -2);
-                    Date start_time = calendar.getTime();
+                    LocalDate now_local = LocatTime();
+                    LocalDate start_time_local = now_local.minusDays(10);
                     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    Date start_time = Date.from(start_time_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
                     String start_time_str = sdf.format(start_time);
-                    String end_time_str = "now";
-                    String count = "200";
+                    Date now = Date.from(now_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                    String end_time_str = sdf.format(now);
+                    String count = "1000";
+                    log.info("update Oanda, start_time: "+start_time_str+", end_time: "+end_time_str);
                     String check_flag = datasourcefeign.retrieve_history_data_oanda(stocks_name, start_time_str, end_time_str, count);
                 }
             }
@@ -239,26 +247,15 @@ public class JobController {
             Integer idx = 0;
             for(TradingIndicator data_ins: trendData){
                 trendKeyMap.put(data_ins.getTime().getTime(), idx);
-                log.info("TrendData, {}", gson.toJson(data_ins));
+                //log.info("TrendData, {}", gson.toJson(data_ins));
                 idx++;
             }
 
             for(DisplayData data_ins: displayData){
-                try{{
-                    //Date time_ins = sdf.parse(data_ins.getTime());
+                try{
                     Integer indx = trendKeyMap.get(data_ins.getTime());
                     if( indx != null){
-                        //data_ins.AddTrendData(trendData.get(indx));
                         data_ins.AddTradingIndicator(trendData.get(indx));
-                        //log.info("After add trend, {}", gson.toJson(data_ins));
-                    }
-                }
-                    //Date time_ins = sdf.parse(data_ins.getTime());
-                    Integer indx = trendKeyMap.get(data_ins.getTime());
-                    if( indx != null){
-                        //data_ins.AddTrendData(trendData.get(indx));
-                        data_ins.AddTradingIndicator(trendData.get(indx));
-                        //log.info("After add trend, {}", gson.toJson(data_ins));
                     }
                 }catch (Exception ex){
                     ex.printStackTrace();
@@ -268,7 +265,7 @@ public class JobController {
 
             //---------------------------------------------regression data--------------------------------------------------------
             List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf_new.format(new Date()) ,alg_no, indicatorParam);
-            log.info("trading data: {}", gson.toJson(tradingData));
+            //log.info("trading data: {}", gson.toJson(tradingData));
 
             try {
                 for (TradingData trading_ins : tradingData) {
@@ -394,7 +391,7 @@ public class JobController {
             Double ema_delta = (ema_histo_max - ema_histo_min);
             Double trix_delta = (trix_histo_max - trix_histo_min);
             Double vwa_delta = (vwa_histo_max - vwa_histo_min);
-            Double momentum_delta = (vwa_histo_max - vwa_histo_min);
+            Double momentum_delta = (momentum_histo_max - momentum_histo_min);
 
             for (DisplayData data_ins: displayData){
                 data_ins.setClose((data_ins.getClose()-close_mean)/close_delta);
@@ -453,6 +450,77 @@ public class JobController {
             return modelAndView;
 
         }
+
+    @RequestMapping(value="/export", method = { RequestMethod.GET, RequestMethod.POST })
+    public Object export(HttpServletRequest request, HttpServletResponse response){
+
+        log.info("export: ");
+        String jobName = request.getParameter("jobName");
+        String jobGroup = request.getParameter("jobGroup");
+        String set_no = request.getParameter("set_no");
+        String update_flag = request.getParameter("update");
+        String alg_no = request.getParameter("alg");
+
+        log.info("jobName: {}, jobGroup:{}, set_no:{}, update:{}, alg:{}", jobName, jobGroup, set_no, update_flag, alg_no);
+        if(StringUtils.isEmpty(alg_no)){
+            alg_no = "9";
+        }
+        int indx_no = Integer.parseInt(set_no)-1;
+
+        String[] name_array = jobName.split("-");
+        String stocks_name = name_array[0];
+
+        List<IndicatorParam> params = jobMapper.findParameters_optimized(stocks_name);
+        IndicatorParam indicatorParam = params.get(indx_no);
+
+        QueryReq req = new QueryReq();
+        req.setStocks_name(stocks_name);
+        req.setNumber(total_window);
+
+        if(StringUtils.isNotEmpty(update_flag) && update_flag.equalsIgnoreCase("true")){
+            if(jobGroup.equalsIgnoreCase("STKS")){
+                datasourcefeign.retrieve_history_data_ib(stocks_name, "4 W");
+            }else{
+                LocalDate now_local = LocatTime();
+                LocalDate start_time_local = now_local.minusDays(10);
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Date start_time = Date.from(start_time_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                String start_time_str = sdf.format(start_time);
+                Date now = Date.from(now_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                String end_time_str = sdf.format(now);
+                datasourcefeign.retrieve_history_data_oanda(stocks_name, start_time_str, end_time_str, "1000");
+            }
+        }
+
+        List<IntraDayData> rawdata = null;
+        if(jobGroup.equalsIgnoreCase("FX")){
+            rawdata = datasourcefeign.retrieve_database_oanda(req);
+        }else{
+            rawdata = datasourcefeign.retrieve_database(req);
+        }
+        rawdata = sortIntraDayDataList(rawdata);
+
+        SimpleDateFormat sdf_new  = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS");
+        List<TradingData> tradingData = tradingFeignClient.trading_regression(stocks_name, String.valueOf(total_window), sdf_new.format(new Date()) ,alg_no, indicatorParam);
+
+        try (FileWriter rawWriter = new FileWriter("raw.csv");
+             CSVPrinter rawPrinter = new CSVPrinter(rawWriter, CSVFormat.DEFAULT.withHeader("id", "name", "time", "open", "high", "low", "close", "volume", "create_date", "info_id"));
+             FileWriter tradeWriter = new FileWriter("trade.csv");
+             CSVPrinter tradePrinter = new CSVPrinter(tradeWriter, CSVFormat.DEFAULT.withHeader("id", "instrument_name", "trader_id", "trade_id", "external_trade_id", "trade_status", "entry_date", "close_date", "position", "trade_volume", "entry_price", "target_price", "lost_threshold_price", "current_amount", "close_price", "profit", "profit_rate", "accumulate_profit_rate", "fee", "create_date", "update_date"))) {
+
+            for (IntraDayData data : rawdata) {
+                rawPrinter.printRecord(data.getId(), data.getName(), data.getTime(), data.getOpen(), data.getHigh(), data.getLow(), data.getClose(), data.getVolume(), data.getCreate_date(), data.getInfo_id());
+            }
+
+            for (TradingData data : tradingData) {
+                tradePrinter.printRecord(data.getId(), data.getInstrument_name(), data.getTrader_id(), data.getTrade_id(), data.getExternal_trade_id(), data.getTrade_status(), data.getEntry_date(), data.getClose_date(), data.getPosition(), data.getTrade_volume(), data.getEntry_price(), data.getTarget_price(), data.getLost_threshold_price(), data.getCurrent_amount(), data.getClose_price(), data.getProfit(), data.getProfit_rate(), data.getAccumulate_profit_rate(), data.getFee(), data.getCreate_date(), data.getUpdate_date());
+            }
+            return Message.success("Exported to raw.csv and trade.csv");
+        } catch (IOException e) {
+            log.error("Export failed", e);
+            return Message.failure("Export failed: " + e.getMessage());
+        }
+    }
 
         private List<IntraDayData> sortIntraDayDataList(List<IntraDayData> list){
             Collections.sort(list, new Comparator<IntraDayData>(){
@@ -526,5 +594,22 @@ public class JobController {
 
         return modelAndView;
 
+    }
+
+    public LocalDate LocatTime(){
+
+        ZonedDateTime utcDateTime = ZonedDateTime.now();// Example UTC time
+
+        log.info("UTC Time: " + utcDateTime.format(DateTimeFormatter.ISO_ZONED_DATE_TIME));
+
+        // Define the target time zone (Eastern Time)
+        ZoneId easternZone = ZoneId.of("America/New_York");
+
+        // Convert the UTC ZonedDateTime to the Eastern Time Zone
+        ZonedDateTime easternDateTime = utcDateTime.withZoneSameInstant(easternZone);
+
+        log.info("Eastern Time: " + easternDateTime.format(DateTimeFormatter.ISO_ZONED_DATE_TIME));
+
+        return easternDateTime.toLocalDate();
     }
 }

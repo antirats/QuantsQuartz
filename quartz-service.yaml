@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: quartz
+spec:
+  selector:
+    app: quartz
+  type: NodePort
+  ports:
+    - name: http
+      nodePort: 32042
+      port: 8085
+      targetPort: 8085
