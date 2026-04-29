@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quartz
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: quartz
+  template:
+    metadata:
+      labels:
+        app: quartz
+    spec:
+      containers:
+        - name: quartz
+          image: johnsonxu671023/quartz-service-ip
+          ports:
+          - containerPort: 8085
+          volumeMounts:
+          - name: tz-config
+            mountPath: /etc/localtime
+            readOnly: true
+          env:
+            - name: JAVA_OPTS
+              value: "-Duser.timezone=America/Toronto"
+      volumes:
+      - name: tz-config
+        hostPath:
+          path: /usr/share/zoneinfo/America/Toronto
