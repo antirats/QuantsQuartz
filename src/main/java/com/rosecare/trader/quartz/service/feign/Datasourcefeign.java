@@ -22,6 +22,14 @@ public interface Datasourcefeign {
     public String retrieve_history_data_ib(@RequestParam("stocks_name") String stocks_name,
                                            @RequestParam("duration") String duration);
 
+    @RequestMapping(value="/twelvedata/retrieve")
+    public String retrieve_history_twelvedata(@RequestParam("stocks_name") String stocks_name,
+                                                   @RequestParam("start_date") String start_date,
+                                                   @RequestParam("end_date") String end_date);
+
+    @RequestMapping(value="/twelvedata/retrieve_database")
+    List<IntraDayData> retrieve_database_twelvedata(@RequestBody QueryReq req);
+
     @RequestMapping(value="/oanda/retrieve_history_data")
     public String retrieve_history_data_oanda(@RequestParam("instrument") String instrument,
         @RequestParam("start_time") String start_time, @RequestParam("end_time") String end_time, @RequestParam("count") String count);

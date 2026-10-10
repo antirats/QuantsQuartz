@@ -41,6 +41,8 @@ public class DisplayData {
     private Double indicate_price;
     private String indicate_position;
     private String indicate_action;
+    private Double price_slope;
+    private Double price_slope_histogram;
 
     private Double trading_price;
     private String trading_position;
@@ -93,6 +95,8 @@ public class DisplayData {
         this.setVwa_sign(trendData.getVwa_sign());
         this.setMomentum_histogram(trendData.getMomentum_histogram());
         this.setMomentum_sign(trendData.getMomentum_sign());
+        this.setPrice_slope(trendData.getSlope());
+        this.setPrice_slope_histogram(trendData.getSlope_histogram());
 
         if(!StringUtils.isNullOrEmpty(trendData.getAction()) && (
                 trendData.getAction().equalsIgnoreCase("sale") ||trendData.getAction().equalsIgnoreCase("buy"))){

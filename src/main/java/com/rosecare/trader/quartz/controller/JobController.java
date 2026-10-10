@@ -182,8 +182,18 @@ public class JobController {
             //---------------------------------update raw data from platform---------------------------------------------------
             if(StringUtils.isNotEmpty(update_flag) && update_flag.equalsIgnoreCase("true")){
                 if(jobGroup.equalsIgnoreCase("STKS")){
-                    String duration = "4 W";
-                    String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+                    LocalDate now_local = LocatTime();
+                    LocalDate start_time_local = now_local.minusDays(10);
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+                    Date start_time = Date.from(start_time_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                    String start_time_str = sdf.format(start_time);
+                    Date now = Date.from(now_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                    String end_time_str = sdf.format(now);
+                    String count = "1000";
+                    log.info("update Twelve data, start_time: "+start_time_str+", end_time: "+end_time_str);
+
+                    //String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+                    String check_flag = datasourcefeign.retrieve_history_twelvedata(stocks_name, start_time_str, end_time_str);
                 }else{
                     LocalDate now_local = LocatTime();
                     LocalDate start_time_local = now_local.minusDays(10);
@@ -203,7 +213,7 @@ public class JobController {
             if(jobGroup.equalsIgnoreCase("FX")){
                 rawdata = datasourcefeign.retrieve_database_oanda(req);
             }else{
-                rawdata = datasourcefeign.retrieve_database(req);
+                rawdata = datasourcefeign.retrieve_database_twelvedata(req);
             }
             rawdata = sortIntraDayDataList(rawdata);
 
@@ -241,7 +251,7 @@ public class JobController {
 
             //List<TrendData> trendData = indicatorsFeign.getTrendData(stocks_name, sdf.format(new Date()), String.valueOf(total_window), indicatorParam);
             List<TradingIndicator> trendData = tradingFeignClient.get_trading_indicator(sdf_new.format(new Date()), String.valueOf(total_window), alg_no, indicatorParam);
-            //log.info("trendData size: {}", trendData.size());
+            log.info("trendData last: {}, time: {}", gson.toJson(trendData.get(trendData.size()-1)), trendData.get(trendData.size()-1).getTime());
             //trendData = sortTrendDataList(trendData);
             trendData = sortTradingIndicators(trendData);
             Integer idx = 0;
@@ -311,6 +321,9 @@ public class JobController {
 
             Double momentum_histo_max = 0d;
             Double momentum_histo_min = 0d;
+
+            Double slope_max = 0d;
+            Double slope_min = 0d;
 ;
             for(DisplayData data_ins: displayData){
                 if(data_ins.getClose() > close_max){
@@ -382,6 +395,17 @@ public class JobController {
                         momentum_histo_min = Math.abs(data_ins.getMomentum_histogram());
                     }
                 }
+
+                if(data_ins.getPrice_slope_histogram() != null){
+                    if(slope_max == 0d ||Math.abs(data_ins.getPrice_slope_histogram()) > slope_max){
+                        slope_max = Math.abs(data_ins.getPrice_slope_histogram());
+                    }
+                }
+                if(data_ins.getPrice_slope_histogram() != null){
+                    if(slope_min == 0d || Math.abs(data_ins.getPrice_slope_histogram()) <= slope_min){
+                        slope_min = Math.abs(data_ins.getPrice_slope_histogram());
+                    }
+                }
             }
 
             Double close_delta = (close_max-close_min)/2d;
@@ -392,6 +416,7 @@ public class JobController {
             Double trix_delta = (trix_histo_max - trix_histo_min);
             Double vwa_delta = (vwa_histo_max - vwa_histo_min);
             Double momentum_delta = (momentum_histo_max - momentum_histo_min);
+            Double slope_delta = (slope_max - slope_min);
 
             for (DisplayData data_ins: displayData){
                 data_ins.setClose((data_ins.getClose()-close_mean)/close_delta);
@@ -429,10 +454,13 @@ public class JobController {
                 if(data_ins.getMomentum_histogram() != null){
                     data_ins.setMomentum_histogram(data_ins.getMomentum_histogram()/momentum_delta);
                 }
+                if(data_ins.getPrice_slope_histogram() != null){
+                    data_ins.setPrice_slope_histogram(data_ins.getPrice_slope_histogram()/slope_delta);
+                }
                 try{
                     //Date time_ins = sdf.parse(data_ins.getTime());
                     data_ins.setTime(data_ins.getTime());
-                    //log.info("data_ins: "+gson.toJson(data_ins));
+                    log.info("data_ins: "+gson.toJson(data_ins));
                 }catch (Exception ex){
                     ex.printStackTrace();
                 }
@@ -479,7 +507,18 @@ public class JobController {
 
         if(StringUtils.isNotEmpty(update_flag) && update_flag.equalsIgnoreCase("true")){
             if(jobGroup.equalsIgnoreCase("STKS")){
-                datasourcefeign.retrieve_history_data_ib(stocks_name, "4 W");
+                LocalDate now_local = LocatTime();
+                LocalDate start_time_local = now_local.minusDays(10);
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+                Date start_time = Date.from(start_time_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                String start_time_str = sdf.format(start_time);
+                Date now = Date.from(now_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+                String end_time_str = sdf.format(now);
+                String count = "1000";
+                log.info("update Oanda, start_time: "+start_time_str+", end_time: "+end_time_str);
+
+                //String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+                String check_flag = datasourcefeign.retrieve_history_twelvedata(stocks_name, start_time_str, end_time_str);
             }else{
                 LocalDate now_local = LocatTime();
                 LocalDate start_time_local = now_local.minusDays(10);
@@ -496,7 +535,7 @@ public class JobController {
         if(jobGroup.equalsIgnoreCase("FX")){
             rawdata = datasourcefeign.retrieve_database_oanda(req);
         }else{
-            rawdata = datasourcefeign.retrieve_database(req);
+            rawdata = datasourcefeign.retrieve_database_twelvedata(req);
         }
         rawdata = sortIntraDayDataList(rawdata);
 
@@ -577,8 +616,18 @@ public class JobController {
         String jobGroup = request.getParameter("jobGroup");
 
         if(jobGroup.equalsIgnoreCase("STKS")){
-            duration = "3 W";
-            String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+            LocalDate now_local = LocatTime();
+            LocalDate start_time_local = now_local.minusDays(10);
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+            Date start_time = Date.from(start_time_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+            String start_time_str = sdf.format(start_time);
+            Date now = Date.from(now_local.atStartOfDay().atZone(ZoneId.of("America/Toronto")).toInstant());
+            String end_time_str = sdf.format(now);
+            String count = "1000";
+            log.info("update Oanda, start_time: "+start_time_str+", end_time: "+end_time_str);
+
+            //String check_flag = datasourcefeign.retrieve_history_data_ib(stocks_name, duration);
+            String check_flag = datasourcefeign.retrieve_history_twelvedata(stocks_name, start_time_str, end_time_str);
         }else{
             Date now = new Date();
             Calendar calendar = Calendar.getInstance();

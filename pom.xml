@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.rosecare.trader</groupId>
 	<artifactId>quartz</artifactId>
-	<version>1.0.8</version>
+	<version>1.0.9</version>
 	<name>quartz</name>
 	<description>Quartz project for rosecare.trader</description>
 	<properties>
@@ -149,7 +149,7 @@
 		<dependency>
 			<groupId>com.rosecare</groupId>
 			<artifactId>facade</artifactId>
-			<version>1.0.7</version>
+			<version>1.0.9</version>
 		</dependency>
 	</dependencies>
 

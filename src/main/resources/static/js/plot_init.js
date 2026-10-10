@@ -190,6 +190,17 @@ function plot_init(instrument, thelist){
       legendValueText: "[bold]{valueY.formatNumber('#,###.0a')}[/]"
     }));
 
+    var SLOPESeries = mainPanel.series.push(am5xy.ColumnSeries.new(root, {
+        name: "SLOPE",
+        clustered: false,
+        valueXField: "Date",
+        valueYField: "SLOPE",
+        xAxis: dateAxis,
+        yAxis: volumeValueAxis,
+        legendValueText: "[bold]{valueY.formatNumber('#,###.0a')}[/]"
+    }));
+
+
     volumeSeries.columns.template.setAll({
       strokeOpacity: 0,
       fillOpacity: 1.0
@@ -200,10 +211,10 @@ function plot_init(instrument, thelist){
       fillOpacity: 0.8
     });
 
-    //EMASeries.columns.template.setAll({
-    //  strokeOpacity: 0,
-    //  fillOpacity: 0.4
-    //});
+    SLOPESeries.columns.template.setAll({
+      strokeOpacity: 0,
+      fillOpacity: 0.4
+    });
 
     TRIXSeries.columns.template.setAll({
       strokeOpacity: 0,
@@ -239,15 +250,15 @@ function plot_init(instrument, thelist){
         stroke: am5.color(0x92a8d1)
      });
 
-     //EMASeries.columns.template.states.create("riseFromPrevious", {
-     //   fill: am5.color(0xffff00),
-     //   stroke: am5.color(0xffff00)
-     //});
+    SLOPESeries.columns.template.states.create("riseFromPrevious", {
+        fill: am5.color(0xffff00),
+        stroke: am5.color(0xffff00)
+     });
 
-     //EMASeries.columns.template.states.create("dropFromPrevious", {
-     //   fill: am5.color(0x0000FF),
-     //   stroke: am5.color(0x0000FF)
-     //});
+    SLOPESeries.columns.template.states.create("dropFromPrevious", {
+        fill: am5.color(0x0000FF),
+        stroke: am5.color(0x0000FF)
+     });
 
      TRIXSeries.columns.template.states.create("riseFromPrevious", {
         fill: am5.color(0xf88e36),
@@ -272,7 +283,7 @@ function plot_init(instrument, thelist){
     // -------------------------------------------------------------------------------
     // https://www.amcharts.com/docs/v5/charts/stock-chart/#Setting_main_series
     stockChart.set("MACDSeries", MACDSeries);
-    valueLegend.data.setAll([valueSeries, volumeSeries, MACDSeries, EMASeries, TRIXSeries]);
+    valueLegend.data.setAll([valueSeries, volumeSeries, MACDSeries, EMASeries, TRIXSeries, SLOPESeries]);
 
 
     // Add cursor(s)
@@ -423,7 +434,8 @@ function plot_init(instrument, thelist){
        var indicate_price = theList[i].indicate_price;
        var indicate_position = theList[i].indicate_position;
        var indicate_action = theList[i].indicate_action;
-       //console.log("time="+item.time+", momentum="+item.momentum_histogram+", indicate_action="+item.indicate_action+", indicate_position="+item.indicate_position+", TRADE="+item.indicate_price);
+       var slope_value = theList[i].price_slope_histogram;
+       console.log("time="+item.time+", momentum="+item.momentum_histogram+", slope="+item.price_slope);
        data.push({
             Date : item.time,
             Open : item.open,
@@ -436,7 +448,8 @@ function plot_init(instrument, thelist){
             STD:item.stochastic_d_value,
             TRIX:item.trix_histogram,
             VWA:item.momentum_histogram,
-            TRADE:item.indicate_price
+            TRADE:item.indicate_price,
+            SLOPE:item.price_slope_histogram
         });
 
         if(indicate_price != null){
@@ -545,6 +558,7 @@ function plot_init(instrument, thelist){
     volumeSeries.data.setAll(data);
     trendSeries.data.setAll(indicate_data);
     sbSeries.data.setAll(data);
+    SLOPESeries.data.setAll(data);
 
     stockChart.appear(500)
 
